@@ -136,6 +136,10 @@ impl Launcher for Linux {
         }
     }
 
+    fn open_default(&self, _path: &str) -> Result<(), String> {
+        Err("Opening files with the default application is not supported on this platform".into())
+    }
+
     fn reveal(&self, path: &str) -> Result<(), String> {
         let verified = browser_policy::verify_local_path(path).map_err(|e| e.to_string())?;
         if harness_log::record("reveal", &[("path", &verified.path)]) {
