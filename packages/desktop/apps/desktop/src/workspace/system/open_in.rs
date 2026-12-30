@@ -191,6 +191,7 @@ pub(crate) fn reveal_abs(s: &mut App, abs_path: String) {
     let _ = (s, abs_path);
 }
 
+// FORK(MeecM): "Open Native" reply-link action — OS default-app open (Windows, local server).
 /// Opens an absolute local regular file `abs_path` with the OS default application (Windows,
 /// local live server; no-op on `wasm32`).
 pub(crate) fn open_native_abs(s: &mut App, abs_path: String) {
@@ -213,6 +214,7 @@ impl App {
         }
     }
 
+    // FORK(MeecM): Open Native capability check (Windows + local server).
     /// Opening a linked file with the OS default application (Windows, local server).
     pub fn can_open_native(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]

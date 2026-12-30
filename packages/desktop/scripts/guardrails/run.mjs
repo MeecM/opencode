@@ -31,6 +31,7 @@ const checks = [
   { name: "text-clip", script: join(here, "text-clip.mjs") },
   { name: "private-strings", script: join(here, "private-strings.mjs") },
   { name: "motion-check", script: join(here, "motion-check.mjs") },
+  { name: "fork-markers", script: join(here, "fork-markers.mjs") },
 ];
 
 const RS_BATCH_NAMES = new Set([
@@ -60,6 +61,7 @@ const DISPATCH_PRIORITY = [
   "engine-revision",
   "folder-shape",
   "office-engine-revision",
+  "fork-markers",
 ];
 const DISPATCH_RANK = new Map(DISPATCH_PRIORITY.map((name, i) => [name, i]));
 

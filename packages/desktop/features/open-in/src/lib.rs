@@ -138,6 +138,7 @@ pub trait Launcher: Send + Sync + 'static {
     /// Opens `path` in the app found by `app`, or in its default app (a folder in the file manager).
     /// With `root`, an editor opens that folder as its project and focuses `path` inside it.
     fn open(&self, path: &str, root: Option<&str>, app: Option<&str>) -> Result<(), String>;
+    // FORK(MeecM): "Open Native" reply-link action — OS default-app open (Windows only).
     /// Opens verified local regular file `path` with the OS application associated with its type.
     fn open_default(&self, path: &str) -> Result<(), String>;
     /// Shows `path` selected in the file manager.
@@ -213,6 +214,7 @@ impl Launcher for Mac {
         }
     }
 
+    // FORK(MeecM): Open Native is Windows-only; other platforms report unsupported.
     fn open_default(&self, path: &str) -> Result<(), String> {
         let _ = path;
         Err("Opening files with the default application is not supported on this platform".into())
@@ -279,6 +281,7 @@ impl Launcher for Fixed {
         apps.iter().copied().filter(|b| self.0.iter().any(|a| APPS.iter().any(|x| x.id == *a && x.open_with == *b))).collect()
     }
     fn open(&self, _: &str, _: Option<&str>, _: Option<&str>) -> Result<(), String> { Ok(()) }
+    // FORK(MeecM): fixture launcher no-op for Open Native.
     fn open_default(&self, _: &str) -> Result<(), String> { Ok(()) }
     fn reveal(&self, _: &str) -> Result<(), String> { Ok(()) }
 }
@@ -482,6 +485,7 @@ impl OpenIn {
         self.launch("", path, None, true);
     }
 
+    // FORK(MeecM): Open Native background launch.
     /// Opens verified local regular file `path` in the background with its OS default application.
     pub fn launch_default(&mut self, path: String) {
         if browser_policy::is_unc_or_device_path(&path) || self.launch == LaunchState::Launching {
@@ -625,6 +629,7 @@ pub fn can_open(host: &dyn OpenInHost) -> bool {
 }
 /// Revealing a local file in the OS file manager works on every native desktop OS (Windows, macOS, Linux).
 pub fn can_reveal(host: &dyn OpenInHost) -> bool { cfg!(not(target_arch = "wasm32")) && host.is_local_server() }
+// FORK(MeecM): Open Native is offered only on Windows with a local server.
 /// Opening a linked file with the OS default application works on Windows where the server shares
 /// this machine's files.
 pub fn can_open_default(host: &dyn OpenInHost) -> bool { cfg!(target_os = "windows") && can_open(host) }
@@ -681,6 +686,7 @@ pub fn open_current(host: &mut dyn OpenInHost, rel: &str, remember: bool, reveal
     open_app_as(host, &app, rel, remember, reveal);
 }
 
+// FORK(MeecM): Open Native entry point — re-verifies the path and requires a regular file.
 /// Opens verified local regular file `path` (an absolute path inside the active session's folder)
 /// with the OS default application, without remembering a choice in `APPS`/`STORAGE_KEY`.
 pub fn open_default_abs(host: &mut dyn OpenInHost, path: &str) {
