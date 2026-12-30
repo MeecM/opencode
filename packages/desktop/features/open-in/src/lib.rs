@@ -138,6 +138,8 @@ pub trait Launcher: Send + Sync + 'static {
     /// Opens `path` in the app found by `app`, or in its default app (a folder in the file manager).
     /// With `root`, an editor opens that folder as its project and focuses `path` inside it.
     fn open(&self, path: &str, root: Option<&str>, app: Option<&str>) -> Result<(), String>;
+    /// Opens verified local regular file `path` with the OS application associated with its type.
+    fn open_default(&self, path: &str) -> Result<(), String>;
     /// Shows `path` selected in the file manager.
     fn reveal(&self, path: &str) -> Result<(), String>;
 }
@@ -211,6 +213,11 @@ impl Launcher for Mac {
         }
     }
 
+    fn open_default(&self, path: &str) -> Result<(), String> {
+        let _ = path;
+        Err("Opening files with the default application is not supported on this platform".into())
+    }
+
     fn reveal(&self, path: &str) -> Result<(), String> {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -272,6 +279,7 @@ impl Launcher for Fixed {
         apps.iter().copied().filter(|b| self.0.iter().any(|a| APPS.iter().any(|x| x.id == *a && x.open_with == *b))).collect()
     }
     fn open(&self, _: &str, _: Option<&str>, _: Option<&str>) -> Result<(), String> { Ok(()) }
+    fn open_default(&self, _: &str) -> Result<(), String> { Ok(()) }
     fn reveal(&self, _: &str) -> Result<(), String> { Ok(()) }
 }
 
@@ -474,6 +482,16 @@ impl OpenIn {
         self.launch("", path, None, true);
     }
 
+    /// Opens verified local regular file `path` in the background with its OS default application.
+    pub fn launch_default(&mut self, path: String) {
+        if browser_policy::is_unc_or_device_path(&path) || self.launch == LaunchState::Launching {
+            return;
+        }
+        self.launch = LaunchState::Launching;
+        let launcher = self.launcher.clone();
+        self.done.request((), move |()| launcher.open_default(&path));
+    }
+
     /// Launches `app` on `path` in the background (or reveals `path` in the file manager); an
     /// editor that opens projects opens `root` around it.
     pub fn launch(&mut self, app: &str, path: String, root: Option<String>, reveal: bool) {
@@ -607,6 +625,9 @@ pub fn can_open(host: &dyn OpenInHost) -> bool {
 }
 /// Revealing a local file in the OS file manager works on every native desktop OS (Windows, macOS, Linux).
 pub fn can_reveal(host: &dyn OpenInHost) -> bool { cfg!(not(target_arch = "wasm32")) && host.is_local_server() }
+/// Opening a linked file with the OS default application works on Windows where the server shares
+/// this machine's files.
+pub fn can_open_default(host: &dyn OpenInHost) -> bool { cfg!(target_os = "windows") && can_open(host) }
 
 /// Loads the last picked app (`plugin.file` / `openInApp`) from host storage.
 pub fn load(host: &mut dyn OpenInHost) {
@@ -658,6 +679,26 @@ pub fn open_current(host: &mut dyn OpenInHost, rel: &str, remember: bool, reveal
     if host.open_in().busy() { return; }
     let app = host.open_in().current().to_owned();
     open_app_as(host, &app, rel, remember, reveal);
+}
+
+/// Opens verified local regular file `path` (an absolute path inside the active session's folder)
+/// with the OS default application, without remembering a choice in `APPS`/`STORAGE_KEY`.
+pub fn open_default_abs(host: &mut dyn OpenInHost, path: &str) {
+    if !can_open_default(host) || browser_policy::is_unc_or_device_path(path) {
+        return;
+    }
+    let verified = match browser_policy::verify_local_path(path) {
+        Ok(v) => v,
+        Err(e) => {
+            host.toast_fail(opencode_i18n::t!("rune.openIn.failed").to_owned(), plain_error(&e.to_string()));
+            return;
+        }
+    };
+    if !verified.is_file {
+        host.toast_fail(opencode_i18n::t!("rune.openIn.failed").to_owned(), path.to_owned());
+        return;
+    }
+    host.open_in_mut().launch_default(verified.path);
 }
 
 /// `Workspace:OpenIn`: opens `path` (absolute, or inside the open session's folder) in `app`,
