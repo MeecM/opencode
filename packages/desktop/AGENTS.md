@@ -1,3 +1,8 @@
+> **FORK NOTICE — `MeecM/opencode` fork of `anomalyco/opencode`.**
+> This workspace contains fork-only work (**Open Native** reply-link action, Windows only) tagged
+> `FORK(MeecM)`. Do not remove or upstream it. Read [`../../FORK.md`](../../FORK.md) before changing
+> anything here; fork-only commits are cherry-picked by `.github/workflows/fork-update-windows.yml`.
+
 # OpenCode (Rune) (`packages/desktop`)
 
 `packages/desktop` in `anomalyco/opencode` houses **OpenCode (Rune)** (`apps/desktop`, `apps/web`, `apps/installer`) and the shared Rust crates (`crates/*`) that any Rune app can embed by git dependency (`git = "https://github.com/anomalyco/opencode"`). All paths below are relative to `packages/desktop/`, and all Cargo and `scripts/*` commands run with `packages/desktop` as the working directory.

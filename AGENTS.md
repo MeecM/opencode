@@ -1,3 +1,10 @@
+> **FORK NOTICE — this is `MeecM/opencode`, a personal fork of `anomalyco/opencode`.**
+> It is not upstream. Fork-only work: **Open Native** (Windows reply-link action),
+> the purple fork icon, and the fork sync workflow. Do not upstream these.
+> Read [`FORK.md`](FORK.md) before changing anything. Fork-only commits are cherry-picked by
+> `.github/workflows/fork-update-windows.yml`; if you amend one, update `FEATURE_COMMITS`.
+> Fork-only code sites are tagged `FORK(MeecM)`.
+
 - After changing the public Protocol or Server `HttpApi`, run `bun run generate` from `packages/client` (it also regenerates the Rust client's API files in `packages/cli-rs`, which needs `rustfmt`). Do not edit generated client files directly.
 - When adding or changing public `HttpApi` routes, check whether they belong in `CodeModeApi.allowed` (`packages/core/src/codemode/api.ts`) and run `bun run generate:api-skill` from `packages/core` (`bun run generate` in `packages/protocol` runs it too).
 - Keep `@opencode/ai` (`packages/ai`) and `opencode-ai` (`packages/ai-rs`) in sync at all times; see `packages/ai/AGENTS.md` and `packages/ai-rs/AGENTS.md`.
