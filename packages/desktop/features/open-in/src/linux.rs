@@ -136,6 +136,7 @@ impl Launcher for Linux {
         }
     }
 
+    // FORK(MeecM): Open Native is Windows-only.
     fn open_default(&self, _path: &str) -> Result<(), String> {
         Err("Opening files with the default application is not supported on this platform".into())
     }

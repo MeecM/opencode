@@ -88,6 +88,7 @@ impl Launcher for Win {
         }
     }
 
+    // FORK(MeecM): "Open Native" — opens a verified in-session file with the Windows default app.
     fn open_default(&self, path: &str) -> Result<(), String> {
         let verified = browser_policy::verify_local_path(path).map_err(|e| e.to_string())?;
         if !verified.is_file {
