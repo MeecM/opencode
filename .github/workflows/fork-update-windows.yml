@@ -26,7 +26,7 @@ env:
   FORK_REPO: MeecM/opencode
   # Space-separated fork feature commits to cherry-pick onto upstream dev.
   # If the feature commit is amended or rebased, update this list.
-  FEATURE_COMMITS: "4648f2ec8da7512048911715c4d982f0b1e85bf0"
+  FEATURE_COMMITS: "4648f2ec8da7512048911715c4d982f0b1e85bf0 443275293869d6ad6980ab61fe186e62458990ff"
 
 jobs:
   update-dev:
