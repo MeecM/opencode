@@ -26,7 +26,7 @@ env:
   FORK_REPO: MeecM/opencode
   # Space-separated fork feature commits to cherry-pick onto upstream dev.
   # If the feature commit is amended or rebased, update this list.
-  FEATURE_COMMITS: "4648f2ec8da7512048911715c4d982f0b1e85bf0 443275293869d6ad6980ab61fe186e62458990ff 7a9a511ea378e773d730fe9504074b069b5f1040"
+  FEATURE_COMMITS: "4648f2ec8da7512048911715c4d982f0b1e85bf0 443275293869d6ad6980ab61fe186e62458990ff 7a9a511ea378e773d730fe9504074b069b5f1040 a7cc998c9e8f1df3af99dcfd58d801a470d865b8"
 
 jobs:
   update-dev:
@@ -135,6 +135,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       OPENCODE_RUNE_VERSION: ${{ needs.update-dev.outputs.version }}
       OPENCODE_RUNE_BUILD_CHANNEL: dev
+      OPENCODE_RUNE_WINDOW_TITLE: OpenCode
     steps:
       - name: Check out combined commit
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
