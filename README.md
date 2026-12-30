@@ -1,3 +1,14 @@
+# Changes in this fork
+
+This is a personal fork of [anomalyco/opencode](https://github.com/anomalyco/opencode). It adds:
+
+- **Open Native** in the right-click menu on file links in assistant replies — opens the linked file inside the session folder with the Windows default associated app.
+- **Automated fork updates** — GitHub Actions syncs upstream `dev`, re-applies our commits, builds a Windows installer (release-thin, unsigned), and publishes it as a GitHub Release.
+
+The original upstream README is kept below for installation information and attribution.
+
+---
+
 <p align="center">
   <a href="https://opencode.ai">
     <picture>
