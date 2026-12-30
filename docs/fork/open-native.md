@@ -85,3 +85,20 @@ pwsh scripts/guardrails.ps1
    the session folder (Open file + Reveal only, no Open Native), a nonexistent file
    (existing not-found toast), and a `skill://` or `<machine>:<path>` link (existing
    behavior, no Open Native).
+
+
+---
+
+## Fork identity pass (2026-12-30)
+
+Made the fork obvious to coding agents without renaming the product:
+
+- Added `FORK.md` (fork manifest: upstream, fork-only work, invariants, sync, feature commits).
+- Added `FORK NOTICE` headers to root `AGENTS.md` and `packages/desktop/AGENTS.md`.
+- Tagged every fork-only code site with `FORK(MeecM)` comments (`features/open-in/src/{lib,windows,linux}.rs`, `apps/desktop/src/workspace/system/open_in.rs`, `apps/desktop/src/surfaces/files/reply.rs`).
+- Added `packages/desktop/scripts/guardrails/fork-markers.mjs` (registered in `scripts/guardrails/run.mjs`) so cheap guardrails fail if Open Native symbols, the i18n key, or the markers disappear.
+- Added `.github/CODEOWNERS` fork owner entry and `.github/pull_request_template.md` fork notice.
+- Moved this handoff from root `HANDOFF-open-native.md` to `docs/fork/open-native.md`.
+- Updated `FEATURE_COMMITS` in `.github/workflows/fork-update-windows.yml` to include the README tweak (`67b37b48cb3c4ac0fe99db3f8c7bdd3203c71331`) and the fork identity commits.
+- No local build was run on the dev PC (broken build tools). Verification is the GitHub Actions `fork-update-windows` run (guardrails + unsigned Windows build).
+
