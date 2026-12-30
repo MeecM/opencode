@@ -88,6 +88,22 @@ impl Launcher for Win {
         }
     }
 
+    fn open_default(&self, path: &str) -> Result<(), String> {
+        let verified = browser_policy::verify_local_path(path).map_err(|e| e.to_string())?;
+        if !verified.is_file {
+            return Err("Path is not a regular local file".into());
+        }
+        let clean = verified.path;
+        if harness_log::record("openIn", &[("path", &clean)]) {
+            return Ok(());
+        }
+        if rune::is_headless() {
+            return Ok(());
+        }
+        let dir = Path::new(&clean).parent().unwrap_or_else(|| Path::new(&clean)).to_path_buf();
+        shell_execute(Path::new(&clean), None, &dir)
+    }
+
     fn reveal(&self, path: &str) -> Result<(), String> {
         let verified = browser_policy::verify_local_path(path).map_err(|e| e.to_string())?;
         if harness_log::record("reveal", &[("path", &verified.path)]) {
@@ -104,19 +120,20 @@ fn is_terminal(exe: &Path) -> bool {
     exe.file_stem().is_some_and(|s| s.eq_ignore_ascii_case("wt"))
 }
 
-/// Starts `exe` via `ShellExecuteExW` (`lpVerb = "open"`, `SEE_MASK_FLAG_NO_UI`, `SW_SHOWNORMAL`)
+/// Starts `target` (an executable, or a verified local file opened through its default
+/// association) via `ShellExecuteExW` (`lpVerb = "open"`, `SEE_MASK_FLAG_NO_UI`, `SW_SHOWNORMAL`)
 /// with optional `params` and working directory `dir`. Avoids `cmd.exe` quoting bugs, prevents
 /// `NUL` stdio handle inheritance into interactive consoles, respects Windows 11 Default Terminal,
 /// and launches MSIX App Execution Aliases (`wt.exe`, Store `pwsh.exe`) cleanly.
 #[allow(unsafe_code)]
-fn shell_execute(exe: &Path, params: Option<&str>, dir: &Path) -> Result<(), String> {
+fn shell_execute(target: &Path, params: Option<&str>, dir: &Path) -> Result<(), String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell::{SEE_MASK_FLAG_NO_UI, SHELLEXECUTEINFOW, ShellExecuteExW};
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
     let verb: Vec<u16> = OsStr::new("open").encode_wide().chain([0]).collect();
-    let file: Vec<u16> = exe.as_os_str().encode_wide().chain([0]).collect();
+    let file: Vec<u16> = target.as_os_str().encode_wide().chain([0]).collect();
     let params_wide: Option<Vec<u16>> = params.map(|p| OsStr::new(p).encode_wide().chain([0]).collect());
     let dir_wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
     // SAFETY: zero-initialized `SHELLEXECUTEINFOW` with exact `cbSize`; valid NUL-terminated
