@@ -3,11 +3,16 @@ name: fork-update-windows
 # Fork-only automation for MeecM/opencode. It does not use, edit, or depend on
 # upstream release.yml or its signing/AWS/R2/PGO configuration.
 #
-# Daily (or manual): cherry-pick the fork feature commit(s) onto upstream
-# anomalyco/opencode dev, preserve this workflow file on fork dev, force-push
-# fork dev only after a clean combine, then build the unsigned Windows desktop
-# installer with release-thin (PGO off) on a GitHub-hosted Windows runner and
-# attach it to a GitHub Release on the fork.
+# Weekly (Sunday) or manual: cherry-pick the fork feature and fork identity
+# commits onto upstream anomalyco/opencode dev, preserve this workflow file on
+# fork dev, force-push fork dev only after a clean combine, then build the
+# unsigned Windows desktop installer with release-thin (PGO off) on a
+# GitHub-hosted Windows runner and attach it to a GitHub Release on the fork.
+#
+# Fork identity lives in FORK.md, the AGENTS.md notices, FORK(MeecM) code
+# markers, and the fork-markers guardrail. Every fork-only commit must be listed
+# in FEATURE_COMMITS below, or the next sync will drop it. The workflow file
+# itself is preserved from origin/dev automatically.
 
 on:
   schedule:
@@ -26,7 +31,7 @@ env:
   FORK_REPO: MeecM/opencode
   # Space-separated fork feature commits to cherry-pick onto upstream dev.
   # If the feature commit is amended or rebased, update this list.
-  FEATURE_COMMITS: "4648f2ec8da7512048911715c4d982f0b1e85bf0 443275293869d6ad6980ab61fe186e62458990ff 7a9a511ea378e773d730fe9504074b069b5f1040 a7cc998c9e8f1df3af99dcfd58d801a470d865b8"
+  FEATURE_COMMITS: "4648f2ec8da7512048911715c4d982f0b1e85bf0 443275293869d6ad6980ab61fe186e62458990ff 7a9a511ea378e773d730fe9504074b069b5f1040 a7cc998c9e8f1df3af99dcfd58d801a470d865b8 67b37b48cb3c4ac0fe99db3f8c7bdd3203c71331 aa49d7bee9f3490600f0e94e67a5ac7855f421f6 daa4115bfe115490b7a06d7b90092fc966d90a72"
 
 jobs:
   update-dev:
