@@ -666,6 +666,8 @@ pub(crate) fn menu(app: &mut App, href: &str, press: PointerPress, tx: &mut Tx) 
         let menu = menu
             .item(Item::new("open", t!("ui.sessionReview.openFile")))
             .item(Item::new("manager", t!("plugin.file.view.reveal", app = manager)));
+        // FORK(MeecM): "Open Native" reply-link action — opens an in-session file with the OS
+        // default app (Windows only). Tracked by FEATURE_COMMITS in the fork workflow.
         if inside && app.can_open_native() {
             menu.item(Item::new("native", t!("rune.link.menu.openNative")))
         } else {
@@ -682,6 +684,7 @@ pub(crate) fn menu(app: &mut App, href: &str, press: PointerPress, tx: &mut Tx) 
         Some("open") => app.open_reply_link(&open_href, tx),
         Some("manager") if is_plain_dir && app.can_open_in() => app.open_in_at(crate::open_in::FINDER, &reveal_path),
         Some("manager") => crate::open_in::reveal_abs(app, reveal_path),
+        // FORK(MeecM): Open Native menu callback.
         Some("native") => crate::open_in::open_native_abs(app, reveal_path),
         _ => {}
     });
