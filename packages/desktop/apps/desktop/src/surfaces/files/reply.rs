@@ -1,7 +1,8 @@
 //! Native actions for links in assistant Markdown. Follow the file plugin's resolve-link.ts
 //! and browser policy; never reinterpret a remote session's paths on the client, never probe
-//! UNC/mapped/subst/reparse paths before showing a menu, and never execute local files via the OS
-//! default handler.
+//! UNC/mapped/subst/reparse paths before showing a menu, and never execute local files outside
+//! the session's folder via the OS default handler (the explicit in-session Open Native menu item
+//! is the only default-app action).
 mod visibility;
 
 pub(super) use visibility::active_non_file_tab_listed;
@@ -637,6 +638,7 @@ pub(crate) fn menu(app: &mut App, href: &str, press: PointerPress, tx: &mut Tx) 
     if !app.can_reveal_outside() { return false; }
     let Some(resolved) = target(app, None, href, TargetMode::StrictMenu) else { return false };
     let dir = resolved.dir;
+    let inside = matches!(resolved.link, Link::Inside { .. });
     let path = match resolved.link {
         // `target` gives the pinned physical root, or the session's own directory where
         // `pinned_local_root` refused it: that pin enforces the browser HTML preview scope
@@ -661,8 +663,14 @@ pub(crate) fn menu(app: &mut App, href: &str, press: PointerPress, tx: &mut Tx) 
         menu.item(Item::new("manager", t!("plugin.file.open.ariaLabel", app = manager)))
     } else if verified.is_file {
         // Open uses the same in-app routing as a click, even for files outside the project.
-        menu.item(Item::new("open", t!("ui.sessionReview.openFile")))
-            .item(Item::new("manager", t!("plugin.file.view.reveal", app = manager)))
+        let menu = menu
+            .item(Item::new("open", t!("ui.sessionReview.openFile")))
+            .item(Item::new("manager", t!("plugin.file.view.reveal", app = manager)));
+        if inside && app.can_open_native() {
+            menu.item(Item::new("native", t!("rune.link.menu.openNative")))
+        } else {
+            menu
+        }
     } else if verified.is_dir {
         menu.item(Item::new("manager", t!("plugin.file.view.reveal", app = manager)))
     } else {
@@ -674,6 +682,7 @@ pub(crate) fn menu(app: &mut App, href: &str, press: PointerPress, tx: &mut Tx) 
         Some("open") => app.open_reply_link(&open_href, tx),
         Some("manager") if is_plain_dir && app.can_open_in() => app.open_in_at(crate::open_in::FINDER, &reveal_path),
         Some("manager") => crate::open_in::reveal_abs(app, reveal_path),
+        Some("native") => crate::open_in::open_native_abs(app, reveal_path),
         _ => {}
     });
     true

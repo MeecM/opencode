@@ -191,12 +191,33 @@ pub(crate) fn reveal_abs(s: &mut App, abs_path: String) {
     let _ = (s, abs_path);
 }
 
+/// Opens an absolute local regular file `abs_path` with the OS default application (Windows,
+/// local live server; no-op on `wasm32`).
+pub(crate) fn open_native_abs(s: &mut App, abs_path: String) {
+    #[cfg(not(target_arch = "wasm32"))]
+    open_default_abs(s, &abs_path);
+    #[cfg(target_arch = "wasm32")]
+    let _ = (s, abs_path);
+}
+
 impl App {
     /// Opening only works where the server shares this machine's files.
     pub fn can_open_in(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
         {
             can_open(self)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
+    }
+
+    /// Opening a linked file with the OS default application (Windows, local server).
+    pub fn can_open_native(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            can_open_default(self)
         }
         #[cfg(target_arch = "wasm32")]
         {
