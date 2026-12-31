@@ -102,3 +102,14 @@ Made the fork obvious to coding agents without renaming the product:
 - Updated `FEATURE_COMMITS` in `.github/workflows/fork-update-windows.yml` to include the README tweak (`67b37b48cb3c4ac0fe99db3f8c7bdd3203c71331`) and the fork identity commits.
 - No local build was run on the dev PC (broken build tools). Verification is the GitHub Actions `fork-update-windows` run (guardrails + unsigned Windows build).
 
+
+## Fork owner in Settings > About (2026-12-30)
+
+Option 2 from the fork-owner discussion: a small fork-only change so the installed app names the owner at runtime.
+
+- `packages/desktop/crates/opencode-i18n/locales/rune/en.json`: added `"settings.about.fork": "Fork of anomalyco/opencode by MeecM"` (embedded in the shipped binary's English catalog).
+- `packages/desktop/features/settings/src/pages/about.rs`: added `line("fork", t!("settings.about.fork"), false)` under the version + licence line, tagged `FORK(MeecM)`.
+- `packages/desktop/scripts/guardrails/fork-markers.mjs`: fails if `settings.about.fork` / the "by MeecM" text / the about.rs marker vanish.
+- `FORK.md`, `README.md`: fork-only work tables list the About line.
+- Chosen over editing `--version`: upstream scripts assert the exact `opencode-rune <version> (<channel>)` banner, so the banner is untouched.
+- No local build; CI `fork-update-windows` builds `fork.3`; the app auto-updater or manual update installs it.

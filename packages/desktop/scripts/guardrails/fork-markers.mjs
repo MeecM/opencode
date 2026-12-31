@@ -40,6 +40,8 @@ hasRepo(".github/workflows/fork-update-windows.yml", "FEATURE_COMMITS");
 
 // Open Native feature symbols.
 has("crates/opencode-i18n/locales/rune/en.json", '"rune.link.menu.openNative"');
+has("crates/opencode-i18n/locales/rune/en.json", '"settings.about.fork"');
+has("crates/opencode-i18n/locales/rune/en.json", "Fork of anomalyco/opencode by MeecM");
 has("features/open-in/src/lib.rs", "fn open_default(");
 has("features/open-in/src/lib.rs", "pub fn launch_default(");
 has("features/open-in/src/lib.rs", "pub fn can_open_default(");
@@ -49,6 +51,8 @@ has("features/open-in/src/linux.rs", "fn open_default(");
 has("apps/desktop/src/workspace/system/open_in.rs", "pub(crate) fn open_native_abs(");
 has("apps/desktop/src/workspace/system/open_in.rs", "pub fn can_open_native(");
 has("apps/desktop/src/surfaces/files/reply.rs", "rune.link.menu.openNative");
+has("features/settings/src/pages/about.rs", "settings.about.fork");
+has("features/settings/src/pages/about.rs", "FORK(MeecM)", "features/settings/src/pages/about.rs (fork marker)");
 has("apps/desktop/src/surfaces/files/reply.rs", "open_native_abs(");
 
 // Fork markers on every fork-only code site.
