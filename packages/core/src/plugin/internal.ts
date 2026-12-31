@@ -114,6 +114,8 @@ import { WellKnown } from "../wellknown.js"
 import { WriteTool } from "../tool/plugin/write.js"
 import { AgentPlugin } from "./agent.js"
 import { BrowsePlugin } from "./browse.js"
+// FORK(MeecM): built-in Chat agent.
+import { ChatPlugin } from "./chat.js"
 import { CommandPlugin } from "./command.js"
 import { IdentityPlugin } from "./identity.js"
 import { ForkNoticePlugin } from "./fork-notice.js"
@@ -232,6 +234,8 @@ const pre = [
   WellKnownPlugin.Plugin,
   VcsGitPlugin.Plugin,
   AgentPlugin.Plugin,
+  // FORK(MeecM): built-in Chat agent.
+  ChatPlugin.Plugin,
   ForkNoticePlugin.Plugin,
   HomeMemoryPlugin.Plugin,
   PlanPlugin.Plugin,

@@ -66,12 +66,26 @@ for (const rel of [
   has(rel, "FORK(MeecM)", `${rel} (fork marker)`);
 }
 
+// Built-in Chat agent (fork-only).
+hasRepo("packages/core/src/plugin/chat.ts", "FORK(MeecM)", "packages/core/src/plugin/chat.ts (fork marker)");
+hasRepo("packages/core/src/plugin/chat.ts", "export * as ChatPlugin from \"./chat.js\"");
+hasRepo("packages/core/src/plugin/chat.ts", "id: \"opencode.chat\"");
+hasRepo("packages/core/src/plugin/chat.ts", "Agent.ID.make(\"chat\")");
+hasRepo("packages/core/src/plugin/chat.ts", "Agent.Name.make(\"Chat\")");
+hasRepo("packages/core/src/plugin/chat.ts", "#7cc4ff");
+hasRepo("packages/core/src/plugin/chat.ts", "action: \"websearch\"");
+hasRepo("packages/core/src/plugin/chat.ts", "action: \"webfetch\"");
+hasRepo("packages/core/src/plugin/internal.ts", "FORK(MeecM)", "packages/core/src/plugin/internal.ts (fork marker)");
+hasRepo("packages/core/src/plugin/internal.ts", "ChatPlugin");
+hasRepo("packages/core/src/plugin/internal.ts", "ChatPlugin.Plugin");
+hasRepo("FORK.md", "Built-in **Chat** agent", "FORK.md (Chat agent)");
+
 if (failures.length) {
   console.error(
-    "fork-markers: FAIL: this is MeecM/opencode, a personal fork of anomalyco/opencode; fork identity or Open Native is missing:",
+    "fork-markers: FAIL: this is MeecM/opencode, a personal fork of anomalyco/opencode; fork identity, Open Native, or the Chat agent is missing:",
   );
   for (const failure of failures) console.error(`  - ${failure}`);
   console.error("See FORK.md and docs/fork/open-native.md; restore the fork-only code or update FEATURE_COMMITS.");
   process.exit(1);
 }
-console.log("fork-markers: ok (MeecM/opencode fork identity and Open Native symbols present)");
+console.log("fork-markers: ok (MeecM/opencode fork identity, Open Native, and Chat agent present)");

@@ -10,6 +10,7 @@ upstream docs stay untouched on purpose — fork identity lives in this file, th
 | Area | Where | Notes |
 | --- | --- | --- |
 | **Open Native** reply-link action | `packages/desktop/features/open-in/`, `packages/desktop/apps/desktop/src/workspace/system/open_in.rs`, `packages/desktop/apps/desktop/src/surfaces/files/reply.rs`, `packages/desktop/crates/opencode-i18n/locales/rune/en.json` | Windows-only third right-click item on in-session file links in assistant replies; opens the file with the OS default app. Handoff: [`docs/fork/open-native.md`](docs/fork/open-native.md). |
+| Built-in **Chat** agent (`chat`) | `packages/core/src/plugin/chat.ts`, `packages/core/src/plugin/internal.ts` | Lightweight primary agent for general questions: small prompt, no file/shell/coding tools, only `websearch` + `webfetch` allowed, color `#7cc4ff`. Appears in the desktop Build / Plan agent dropdown with no user config. |
 | Purple fork icon + `OpenCode` window title | `packages/desktop/apps/desktop/assets/icon-dev/` | Visual fork marker; the window title stays `OpenCode`. |
 | Fork owner in Settings › About | `packages/desktop/features/settings/src/pages/about.rs`, `packages/desktop/crates/opencode-i18n/locales/rune/en.json` (`settings.about.fork`) | Shows "Fork of anomalyco/opencode by MeecM" under the version and licence line; compiled into the shipped binary. |
 | Automated fork sync + unsigned Windows build | `.github/workflows/fork-update-windows.yml` | Weekly (Sunday 05:23 UTC) or manual `workflow_dispatch`. |
