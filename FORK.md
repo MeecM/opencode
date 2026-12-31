@@ -30,7 +30,7 @@ Every fork-only code site carries a `FORK(MeecM)` comment. Find them all with:
 rg 'FORK\(MeecM\)'
 ```
 
-`packages/desktop/scripts/guardrails/fork-markers.mjs` (registered in `scripts/guardrails/run.mjs`) fails the cheap guardrails if the Open Native symbols or markers disappear.
+`packages/desktop/scripts/guardrails/fork-markers.mjs` (registered in `scripts/guardrails/run.mjs`) fails the cheap guardrails if the Open Native symbols or markers disappear, or if any `FEATURE_COMMITS` SHA is no longer reachable from `origin`.
 
 ## Syncing upstream
 
