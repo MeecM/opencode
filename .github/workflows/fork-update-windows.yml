@@ -1,0 +1,203 @@
+name: fork-update-windows
+
+# Fork-only automation for MeecM/opencode. It does not use, edit, or depend on
+# upstream release.yml or its signing/AWS/R2/PGO configuration.
+#
+# Weekly (Sunday) or manual: cherry-pick the fork feature and fork identity
+# commits onto upstream anomalyco/opencode dev, preserve this workflow file on
+# fork dev, force-push fork dev only after a clean combine, then build the
+# unsigned Windows desktop installer with release-thin (PGO off) on a
+# GitHub-hosted Windows runner and attach it to a GitHub Release on the fork.
+#
+# Fork identity lives in FORK.md, the AGENTS.md notices, FORK(MeecM) code
+# markers, and the fork-markers guardrail. Every fork-only commit must be listed
+# in FEATURE_COMMITS below, or the next sync will drop it. The workflow file
+# itself is preserved from origin/dev automatically.
+
+on:
+  schedule:
+    - cron: "23 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-update-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: anomalyco/opencode
+  FORK_REPO: MeecM/opencode
+  # Space-separated fork feature commits to cherry-pick onto upstream dev.
+  # If the feature commit is amended or rebased, update this list.
+  FEATURE_COMMITS: "4648f2ec8da7512048911715c4d982f0b1e85bf0 443275293869d6ad6980ab61fe186e62458990ff 7a9a511ea378e773d730fe9504074b069b5f1040 a7cc998c9e8f1df3af99dcfd58d801a470d865b8 67b37b48cb3c4ac0fe99db3f8c7bdd3203c71331 aa49d7bee9f3490600f0e94e67a5ac7855f421f6 daa4115bfe115490b7a06d7b90092fc966d90a72 e3af3651869976c1e53170067dfa6b6fd2b81606"
+
+jobs:
+  update-dev:
+    if: github.repository == 'MeecM/opencode'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.combine.outputs.sha }}
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Check out fork dev
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: dev
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Compute release tag and version
+        id: meta
+        run: |
+          set -euo pipefail
+          date="$(date -u +%Y.%m.%d)"
+          echo "tag=fork-${date}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "version=0.0.0-fork.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch upstream dev and fork branches
+        run: |
+          set -euo pipefail
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git" || true
+          git fetch --no-tags upstream dev
+          git fetch --no-tags origin dev link-native-open
+
+      - name: Combine upstream dev with fork feature commit(s)
+        id: combine
+        run: |
+          set -euo pipefail
+          workflow_file="$RUNNER_TEMP/fork-update-windows.yml"
+          git show origin/dev:.github/workflows/fork-update-windows.yml > "$workflow_file"
+
+          for commit in $FEATURE_COMMITS; do
+            if ! git cat-file -e "${commit}^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$commit" || true
+            fi
+            if ! git cat-file -e "${commit}^{commit}" 2>/dev/null; then
+              echo "::error title=Fork update failed::Feature commit ${commit} was not found in the fork. Refusing to update dev without it."
+              exit 1
+            fi
+          done
+
+          git checkout --detach upstream/dev
+
+          for commit in $FEATURE_COMMITS; do
+            echo "Cherry-picking feature commit ${commit} onto upstream/dev..."
+            if ! git cherry-pick "$commit"; then
+              echo "::error title=Fork update conflict::Feature commit ${commit} does not cherry-pick cleanly onto upstream/dev. dev was NOT updated. Resolve the conflict on link-native-open (or rebase it onto upstream/dev), update FEATURE_COMMITS in .github/workflows/fork-update-windows.yml if its hash changed, and re-run this workflow."
+              echo "--- git status ---"
+              git status --short || true
+              echo "--- conflicted files ---"
+              git diff --name-only --diff-filter=U || true
+              git cherry-pick --abort || true
+              exit 1
+            fi
+          done
+
+          # Re-apply the workflow file itself so rebuilding dev from upstream dev does
+          # not remove the scheduled workflow. Edits made on fork dev are preserved.
+          mkdir -p .github/workflows
+          cp "$workflow_file" .github/workflows/fork-update-windows.yml
+          git add .github/workflows/fork-update-windows.yml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ci): preserve fork update workflow"
+          fi
+
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error title=Fork update failed::Combined tree has uncommitted changes; refusing to push dev."
+            git status --short
+            exit 1
+          fi
+
+          echo "--- fork commits on top of upstream/dev ---"
+          git log --oneline --decorate upstream/dev..HEAD
+          sha="$(git rev-parse HEAD)"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "Combined commit: ${sha}"
+
+      - name: Push combined dev to fork
+        run: |
+          set -euo pipefail
+          git push --force-with-lease="refs/heads/dev:$(git rev-parse origin/dev)" origin HEAD:refs/heads/dev
+
+  build-windows:
+    needs: update-dev
+    if: github.repository == 'MeecM/opencode' && needs.update-dev.outputs.sha != ''
+    runs-on: windows-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: packages/desktop
+    env:
+      CARGO_INCREMENTAL: "0"
+      OPENCODE_RUNE_VERSION: ${{ needs.update-dev.outputs.version }}
+      OPENCODE_RUNE_BUILD_CHANNEL: dev
+      OPENCODE_RUNE_WINDOW_TITLE: OpenCode
+    steps:
+      - name: Check out combined commit
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ needs.update-dev.outputs.sha }}
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install
+          rustc -vV
+          cargo --version
+
+      - name: Install Bun for guardrails and bundled CLI fetch
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Run cheap desktop guardrails
+        run: pwsh scripts/guardrails.ps1
+
+      - name: Build unsigned Windows installer (release-thin, no PGO)
+        shell: pwsh
+        env:
+          OUT_DIR: ${{ runner.temp }}/out
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path $env:OUT_DIR | Out-Null
+          pwsh -NoProfile -File apps/installer/scripts/package.ps1 -Out $env:OUT_DIR -Arch x64 -Profile release-thin -NoPgo
+          if ($LASTEXITCODE -ne 0) { throw "package.ps1 failed with exit code $LASTEXITCODE" }
+          Get-ChildItem -LiteralPath $env:OUT_DIR | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Attach installer to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.update-dev.outputs.tag }}
+          VERSION: ${{ needs.update-dev.outputs.version }}
+          SHA: ${{ needs.update-dev.outputs.sha }}
+          OUT_DIR: ${{ runner.temp }}/out
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $asset = Join-Path $env:OUT_DIR "OpenCode-Rune-$env:VERSION-windows-x64-setup.exe"
+          if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) {
+            Write-Error "Expected installer was not produced: $asset"
+            Get-ChildItem -LiteralPath $env:OUT_DIR | Format-Table Name, Length
+            exit 1
+          }
+          $notes = "Automated Windows fork build from $env:SHA (upstream anomalyco/opencode dev + fork feature commit(s)). Unsigned; PGO disabled. Version $env:VERSION."
+          $ErrorActionPreference = 'Continue'
+          & gh release view $env:TAG --repo $env:FORK_REPO *> $null
+          $exists = $LASTEXITCODE -eq 0
+          $ErrorActionPreference = 'Stop'
+          if ($exists) {
+            & gh release upload $env:TAG $asset --repo $env:FORK_REPO --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed with exit code $LASTEXITCODE" }
+          } else {
+            & gh release create $env:TAG $asset --repo $env:FORK_REPO --target $env:SHA --title "OpenCode fork $env:TAG" --notes $notes
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }
+          }
